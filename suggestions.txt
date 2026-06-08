@@ -1,0 +1,112 @@
+Error during restore: SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '1' for key 'PRIMARY
+
+Likely causes and how to investigate/fix during a restore:
+
+1. Primary-key conflict sources
+- Backup contains explicit primary-key values and the target table already has rows with the same PKs.
+- AUTO_INCREMENT on the target is lower than the highest PK in the import, causing inserted rows to collide.
+- The restore is re-applying the same data twice (duplicate dump, repeated transactions).
+- Foreign-key constraints or triggers causing additional inserts with explicit PKs.
+
+2. Quick checks (run before rerunning restore)
+- Which table and key? Inspect the error or MySQL error log to get the table name and primary key value (often shown near the error).
+- Check existing rows: SELECT * FROM table WHERE id = 1;
+- Check auto-increment: SHOW TABLE STATUS LIKE 'table_name'; (look at Auto_increment).
+- Check dump file: search the SQL dump for INSERT/REPLACE/CREATE statements for that table and for values using that primary key.
+- Confirm the restore command: are you using mysql < dump.sql, or a tool that may wrap statements causing duplicates?
+
+3. Fix options (pick one appropriate)
+- If target should be empty: drop or truncate the target table (or the whole DB) before restore:
+  - DROP TABLE table_name; or TRUNCATE TABLE table_name;
+- If preserving existing data:
+  - Use INSERT ... ON DUPLICATE KEY UPDATE or REPLACE INTO in the dump (or modify dump).
+  - Load only missing rows: import into a staging table then INSERT IGNORE SELECT ... to skip duplicates.
+  - Remove duplicate INSERT statements in the dump (grep/awk/sed) or edit conflicting rows.
+- If AUTO_INCREMENT is the issue: set auto_increment to a value above the max PK after import:
+  - ALTER TABLE table_name AUTO_INCREMENT = <max_id + 1>;
+- If foreign keys/triggers interfere: temporarily disable foreign key checks while restoring:
+  - SET FOREIGN_KEY_CHECKS=0; ... SET FOREIGN_KEY_CHECKS=1;
+  - Disable triggers if needed.
+
+4. For partial/restorable dumps
+- Import schema only first, then examine data statements for conflicts.
+- Import per-table so you can control/skip problematic tables.
+
+5. If using mysqldump options
+- Prefer mysqldump --single-transaction --routines --triggers --events to get consistent export.
+- Use --skip-add-locks and ensure --no-create-info or --no-data as needed when combining dumps.
+
+6. Recovery workflow (safe)
+- Make a copy/backup of current target DB before changing.
+- Import into a temporary DB, run queries to detect duplicates:
+  - SELECT id, COUNT(*) c FROM staging.table GROUP BY id HAVING c>1;
+  - SELECT id FROM staging.table WHERE id IN (SELECT id FROM target.table);
+- Resolve conflicts in staging then merge into production.
+
+If you want, tell me:
+- the exact error text including table name (if available),
+- whether the target DB already had data,
+- how the dump was created (mysqldump options)—
+and I’ll give exact commands to resolve it.
+
+
+Key PHP-specific checks and fixes to resolve Duplicate entry during a DB restore:
+
+1. Capture full error and context
+- Ensure your PHP code logs the full exception including SQL statement, table name, and the conflicting value (catch PDOException and log $e->getMessage() and the SQL that caused it).
+
+2. Transaction/loop logic
+- If you run multiple INSERTs in a loop or re-run the restore, ensure you aren't executing the same statements twice. Add idempotence: wrap in a transaction or check a processed-flag.
+- Example: beginTransaction(); try { /* inserts */ commit(); } catch { rollback(); }
+
+3. Use INSERT modifiers when appropriate
+- For dumps applied via PHP, change INSERT INTO ... VALUES(...) to:
+  - INSERT IGNORE INTO ... to skip duplicates, or
+  - INSERT ... ON DUPLICATE KEY UPDATE ... to update existing rows, or
+  - REPLACE INTO ... to delete+insert (careful: REPLACE affects FKs and triggers).
+
+4. Auto-increment handling
+- After inserting rows with explicit IDs, set the AUTO_INCREMENT to avoid future collisions:
+  - ALTER TABLE table_name AUTO_INCREMENT = <max_id + 1>;
+- From PHP: $pdo->exec("ALTER TABLE `$table` AUTO_INCREMENT = $nextId");
+
+5. Disable/enable foreign key checks around the bulk import
+- Use: $pdo->exec("SET FOREIGN_KEY_CHECKS=0"); run import; $pdo->exec("SET FOREIGN_KEY_CHECKS=1");
+
+6. Import into staging then merge
+- Load dump into a temporary database or table via PHP, resolve conflicts there (DELETE or UPDATE), then merge:
+  - INSERT IGNORE INTO production.table SELECT * FROM staging.table;
+
+7. Check how you apply the dump
+- If you parse the SQL file in PHP, ensure your splitter correctly separates statements (DELIMITER handling, multiline VALUES, triggers). Incorrect splitting can duplicate execution.
+- Prefer piping the .sql to mysql client instead of statement-by-statement execution in PHP if possible.
+
+8. Concurrency and locks
+- If multiple PHP processes may run the restore, ensure only one runs (file lock, mutex). Duplicate runs cause collisions.
+
+9. Example PHP patterns
+- Logging and single-run guard:
+  ```
+  // acquire lock
+  $lock = fopen('/tmp/restore.lock','c');
+  if (!flock($lock, LOCK_EX | LOCK_NB)) { throw new Exception('Restore already running'); }
+  $pdo->beginTransaction();
+  try {
+    $pdo->exec("SET FOREIGN_KEY_CHECKS=0");
+    // execute import SQL
+    $pdo->exec($sql);
+    $pdo->exec("SET FOREIGN_KEY_CHECKS=1");
+    $pdo->commit();
+  } catch (PDOException $e) {
+    $pdo->rollBack();
+    // log $e->getMessage()
+    throw $e;
+  }
+  ```
+10. Quick diagnostics to run now (from PHP or DB client)
+- Log the failing SQL and run it manually to see which row conflicts.
+- Check existing row: SELECT * FROM table WHERE id = 1;
+- Check dump for that id: grep/strip out the INSERT lines containing that PK.
+- Import into a temp DB and run: SELECT id FROM staging.table WHERE id IN (SELECT id FROM production.table);
+
+If you want, paste the PHP code that runs the restore or the logged exception (full message and offending SQL) and I will point to the exact line to change.

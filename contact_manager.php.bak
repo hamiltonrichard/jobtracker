@@ -1,0 +1,56 @@
+<?php
+/* contact_manager.php */
+require_once 'config.php';
+checkLogin();
+include 'header.php';
+
+$edit_id = $_GET['edit_id'] ?? null;
+$contact_data = ['first_name' => '', 'last_name' => '', 'street_address' => '', 'city' => '', 'state' => '', 'zip' => '', 'primary_phone' => '', 'secondary_phone' => '', 'email' => '', 'web_url' => ''];
+if ($edit_id) {
+    $stmt = $pdo->prepare("SELECT * FROM contacts WHERE id = ?");
+    $stmt->execute([$edit_id]);
+    $contact_data = $stmt->fetch() ?: $contact_data;
+}
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if ($_POST['csrf_token'] !== $_SESSION['csrf_token']) die("CSRF failed");
+    $params = [$_POST['first_name'], $_POST['last_name'], $_POST['street_address'], $_POST['city'], $_POST['state'], $_POST['zip'], $_POST['primary_phone'], $_POST['secondary_phone'], $_POST['email'], $_POST['web_url']];
+    if ($edit_id) {
+        $sql = "UPDATE contacts SET first_name=?, last_name=?, street_address=?, city=?, state=?, zip=?, primary_phone=?, secondary_phone=?, email=?, web_url=? WHERE id=?";
+        $params[] = $edit_id;
+    } else {
+        $sql = "INSERT INTO contacts (first_name, last_name, street_address, city, state, zip, primary_phone, secondary_phone, email, web_url) VALUES (?,?,?,?,?,?,?,?,?,?)";
+    }
+    $pdo->prepare($sql)->execute($params);
+    header("Location: contact_manager.php");
+    exit;
+}
+$contacts_list = $pdo->query("SELECT * FROM contacts ORDER BY last_name ASC")->fetchAll();
+?>
+<h1>Contact Manager</h1>
+<div class="calendar-card">
+    <h3><?= $edit_id ? "Edit Contact" : "Add New Contact" ?></h3>
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+        <label>First Name:</label><input type="text" name="first_name" value="<?= htmlspecialchars($contact_data['first_name']) ?>" required>
+        <label>Last Name:</label><input type="text" name="last_name" value="<?= htmlspecialchars($contact_data['last_name']) ?>" required>
+        <label>City:</label><input type="text" name="city" value="<?= htmlspecialchars($contact_data['city']) ?>">
+        <label>Email:</label><input type="email" name="email" value="<?= htmlspecialchars($contact_data['email']) ?>">
+        <button type="submit" class="btn"><?= $edit_id ? "Update" : "Save" ?></button>
+    </form>
+</div>
+<h3>Directory</h3>
+<table>
+    <thead><tr><th>Name</th><th>Location</th><th>Contact</th><th>Actions</th></tr></thead>
+    <tbody>
+    <?php foreach ($contacts_list as $c): ?>
+        <tr>
+            <td><strong><?= htmlspecialchars($c['last_name'] . ", " . $c['first_name']) ?></strong></td>
+            <td><?= htmlspecialchars($c['city'] . ", " . $c['state']) ?></td>
+            <td><?= htmlspecialchars($c['email']) ?></td>
+            <td><a href="contact_manager.php?edit_id=<?= $c['id'] ?>">Edit</a></td>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+</table>
+<?php include 'footer.php'; ?>
