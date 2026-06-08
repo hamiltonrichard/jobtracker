@@ -2,7 +2,7 @@
 require_once 'config.php';
 try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS statuses (id INT AUTO_INCREMENT PRIMARY KEY, status_name VARCHAR(50) NOT NULL UNIQUE) ENGINE=InnoDB");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS contacts (id INT AUTO_INCREMENT PRIMARY KEY, first_name VARCHAR(100) NOT NULL, last_name VARCHAR(100) NOT NULL, company_name VARCHAR(255), email VARCHAR(255)) ENGINE=InnoDB");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS contacts (id INT AUTO_INCREMENT PRIMARY KEY, first_name VARCHAR(100) NOT NULL, last_name VARCHAR(100) NOT NULL, street_address VARCHAR(255), city VARCHAR(100), state VARCHAR(50), zip VARCHAR(20), primary_phone VARCHAR(20), email VARCHAR(255), web_url VARCHAR(255), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
     $pdo->exec("CREATE TABLE IF NOT EXISTS jobs (id INT AUTO_INCREMENT PRIMARY KEY, company_name VARCHAR(255) NOT NULL, job_title VARCHAR(255) NOT NULL, status_id INT NOT NULL, date_applied DATE NOT NULL, FOREIGN KEY (status_id) REFERENCES statuses(id)) ENGINE=InnoDB");
     $pdo->exec("CREATE TABLE IF NOT EXISTS communications (id INT AUTO_INCREMENT PRIMARY KEY, job_id INT NOT NULL, contact_email VARCHAR(255), comm_date DATE NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE) ENGINE=InnoDB");
     $pdo->exec("CREATE TABLE IF NOT EXISTS users (id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(50) UNIQUE, password_hash VARCHAR(255)) ENGINE=InnoDB");

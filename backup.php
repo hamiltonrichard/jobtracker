@@ -1,33 +1,4 @@
-<?php
-/**
- * backup.php - Fixed index and comprehensive table export.
- */
-require 'config.php'; 
-checkLogin();
-
-header('Content-Type: application/sql');
-header('Content-Disposition: attachment; filename="backup_' . date('Y-m-d') . '.sql"');
-
-// Includes all tables to ensure no data loss [Conversation History]
-$tables = ['statuses', 'contacts', 'jobs', 'communications', 'users'];
-
-foreach ($tables as $table) {
-    $stmt = $pdo->query("SHOW CREATE TABLE $table");
-    $create = $stmt->fetch(PDO::FETCH_NUM);
-    
-    // FIXED: Use index 1 for the SQL creation string [12, Conversation History]
-    if ($create) {
-        echo "\n\n" . $create[5] . ";\n\n";
-    }
-
-    $data = $pdo->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($data as $row) {
-        $keys = array_keys($row);
-        // Handle NULLs to prevent restoration syntax errors [13, Conversation History]
-        $vals = array_map(function($v) use ($pdo) { 
-            return ($v === null) ? 'NULL' : $pdo->quote($v); 
-        }, array_values($row));
-        
-        echo "INSERT INTO $table (" . implode(', ', $keys) . ") VALUES (" . implode(', ', $vals) . ");\n";
-    }
-}
+<?php require 'config.php'; checkLogin(); header('Content-Type: application/sql'); header('Content-Disposition: attachment; filename="backup_'.date('Y-m-d').'.sql"');
+foreach (['statuses', 'contacts', 'jobs', 'communications', 'users'] as $t) { $s = $pdo->query("SHOW CREATE TABLE $t")->fetch(PDO::FETCH_NUM); echo "\n\n".$s[50].";\n\n";
+foreach ($pdo->query("SELECT * FROM $t")->fetchAll(PDO::FETCH_ASSOC) as $r) { $k = array_keys($r); $v = array_map(function($val) use ($pdo) { return $pdo->quote($val); }, array_values($r));
+echo "INSERT INTO $t (".implode(', ', $k).") VALUES (".implode(', ', $v).");\n"; } } ?>
