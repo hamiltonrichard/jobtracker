@@ -1,51 +1,8 @@
-<?php
-/**
- * job_details.php
- * View full application details, contacts, and document links.
- */
-require 'config.php';
-checkLogin();
-include 'header.php';
-
-$id = $_GET['id'];
-$sql = "SELECT j.*, s.status_name, c.first_name, c.last_name, c.email as contact_email 
-        FROM jobs j 
-        JOIN statuses s ON j.status_id = s.id 
-        LEFT JOIN contacts c ON j.contact_id = c.id 
-        WHERE j.id = ?";
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$id]);
-$job = $stmt->fetch();
-
-if (!$job) die("Job not found.");
-?>
-
-<h1>Details: <?= htmlspecialchars($job['company_name']) ?></h1>
-<div class="calendar-card" style="width: 500px;">
-    <p><strong>Position:</strong> <?= htmlspecialchars($job['job_title']) ?></p>
-    <p><strong>Status:</strong> <span class="status-badge status-<?= strtolower($job['status_name']) ?>"><?= $job['status_name'] ?></span></p>
-    
-    <hr>
-    <h3>Linked Contact</h3>
-    <?php if ($job['contact_id']): ?>
-        <p><strong>Name:</strong> <?= htmlspecialchars($job['first_name'] . ' ' . $job['last_name']) ?></p>
-        <p><strong>Email:</strong> <a href="mailto:<?= $job['contact_email'] ?>"><?= htmlspecialchars($job['contact_email']) ?></a></p>
-    <?php else: ?>
-        <p><em>No contact linked. <a href="job_form.php?id=<?= $id ?>">Edit to link one.</a></em></p>
-    <?php endif; ?>
-
-    <hr>
-    <h3>Documents</h3>
-    <p><strong>Resume:</strong> 
-        <?= $job['resume_path'] ? "<a href='{$job['resume_path']}' target='_blank'>Open Resume</a>" : "None uploaded" ?>
-    </p>
-    <p><strong>Cover Letter:</strong> 
-        <?= $job['cover_letter_path'] ? "<a href='{$job['cover_letter_path']}' target='_blank'>Open Cover Letter</a>" : "None uploaded" ?>
-    </p>
-</div>
-
-<div style="margin-top: 20px;">
-    <a href="add_comm.php?job_id=<?= $id ?>" class="btn">Log Communication</a>
-    <a href="dashboard.php" class="btn" style="background:#718096">Back</a>
-</div>
-<?php include 'footer.php'; ?>
+<?php require 'config.php'; checkLogin(); include 'header.php'; $id = $_GET['id']; $sql = "SELECT j.*, s.status_name, c.first_name, c.last_name, c.email as contact_email FROM jobs j JOIN statuses s ON j.status_id = s.id LEFT JOIN contacts c ON j.contact_id = c.id WHERE j.id = ?";
+$stmt = $pdo->prepare($sql); $stmt->execute([$id]); $j = $stmt->fetch(); if (!$j) die("Job not found."); $comms = $pdo->prepare("SELECT * FROM communications WHERE job_id = ? ORDER BY comm_date DESC"); $comms->execute([$id]); ?>
+<h1>Details: <?= htmlspecialchars($j['company_name']) ?></h1><div style="display:grid; grid-template-columns: 1fr 1fr; gap:30px;"><div class="calendar-card"><h3>Position Info</h3><p><strong>Title:</strong> <?= htmlspecialchars($j['job_title']) ?></p><p><strong>Status:</strong> <span class="status-badge status-<?= strtolower($j['status_name']) ?>"><?= $j['status_name'] ?></span></p>
+<p><strong>Documents:</strong><br><?= $j['resume_path'] ? "<a href='{$j['resume_path']}' target='_blank'>Resume</a>" : "No Resume" ?> | <?= $j['cover_letter_path'] ? "<a href='{$j['cover_letter_path']}' target='_blank'>Cover Letter</a>" : "No Cover Letter" ?></p></div>
+<div class="calendar-card"><h3>Contact</h3><?php if ($j['contact_id']): ?><p><strong>Name:</strong> <?= htmlspecialchars($j['first_name'].' '.$j['last_name']) ?></p><p><strong>Email:</strong> <?= htmlspecialchars($j['contact_email']) ?></p><?php else: ?><p>No contact linked.</p><?php endif; ?></div></div>
+<div class="calendar-card"><h3>Description</h3><div style="white-space: pre-wrap;"><?= htmlspecialchars($j['job_description']) ?></div></div><h3>Interaction Logs</h3>
+<?php foreach ($comms->fetchAll() as $l): ?><div class="calendar-card" style="border-left:5px solid <?= $l['comm_direction']=='Inbound'?'#38a169':'#2b6cb0' ?>;"><strong><?= strtoupper($l['comm_direction']) ?> | <?= $l['comm_date'] ?></strong>: <?= htmlspecialchars($l['comm_subject']) ?><p><?= nl2br(htmlspecialchars($l['comm_summary'])) ?></p></div><?php endforeach; ?>
+<a href="add_comm.php?job_id=<?= $id ?>" class="btn">Add Log</a><?php include 'footer.php'; ?>
