@@ -4,16 +4,16 @@
  * Generates a filtered report of job applications including descriptions and notes.
  */
 require_once 'config.php';
-checkLogin();
+checkLogin(); // Ensures only authenticated users access the report [1]
 include 'header.php';
 
 // Get filter criteria from the URL
 $selected_status = $_GET['status_id'] ?? null;
 
-// Fetch all available statuses for the dropdown filter [5]
+// 1. Fetch all available statuses for the dropdown filter
 $statuses = $pdo->query("SELECT * FROM statuses ORDER BY status_name ASC")->fetchAll();
 
-// Build the query to fetch jobs, status names, descriptions, and notes [5, 6]
+// 2. Build the query to fetch jobs, including descriptions and notes [51, Conversation History]
 $sql = "SELECT j.*, s.status_name 
         FROM jobs j 
         JOIN statuses s ON j.status_id = s.id";
@@ -35,7 +35,7 @@ $report_jobs = $stmt->fetchAll();
 <div style="display: flex; flex-direction: column; align-items: center;">
     <h1>Job Application Report</h1>
 
-    <!-- Filter Section (Standardized 500px Width) [1] -->
+    <!-- Filter Section (Standardized 500px Width [2]) -->
     <div class="calendar-card" style="width: 500px;">
         <form method="GET" style="display: flex; flex-direction: column;">
             <label for="status_id">Filter by Status:</label>
@@ -49,9 +49,19 @@ $report_jobs = $stmt->fetchAll();
             </select>
             <noscript><button type="submit" class="btn">Filter</button></noscript>
         </form>
+
+        <!-- New: Printer Friendly Button added in latest update [Conversation History] -->
+        <div style="margin-top: 15px; display: flex; justify-content: flex-end;">
+            <a href="print_report.php?status_id=<?= $selected_status ?>" 
+               target="_blank" 
+               class="btn" 
+               style="background-color: #4a5568; font-size: 0.9em;">
+               🖨️ Print This Report
+            </a>
+        </div>
     </div>
 
-    <!-- Report Results -->
+    <!-- Report Results Container -->
     <div style="width: 100%; max-width: 900px; margin-top: 20px;">
         <?php if ($report_jobs): ?>
             <?php foreach ($report_jobs as $job): ?>
@@ -62,7 +72,7 @@ $report_jobs = $stmt->fetchAll();
                                 <?= htmlspecialchars($job['job_title']) ?> @ <?= htmlspecialchars($job['company_name']) ?>
                             </a>
                         </h3>
-                        <!-- Color-Coded Status Badge [2] -->
+                        <!-- Color-Coded Status Badge [3] -->
                         <span class="status-badge status-<?= strtolower(str_replace(' ', '-', $job['status_name'])) ?>">
                             <?= $job['status_name'] ?>
                         </span>
@@ -77,7 +87,7 @@ $report_jobs = $stmt->fetchAll();
                     </div>
 
                     <strong>Personal Notes & Research:</strong>
-                    <div style="white-space: pre-wrap; background: #f7fafc; padding: 10px; border-radius: 4px; border: 1px solid #edf2f7; font-style: italic;">
+                    <div style="white-space: pre-wrap; background: #f7fafc; padding: 10px; border-radius: 4px; border: 1px solid #edf2f7; font-style: italic; color: #2d3748;">
                         <?= !empty($job['notes']) ? nl2br(htmlspecialchars($job['notes'])) : "No notes recorded for this position." ?>
                     </div>
                 </div>
