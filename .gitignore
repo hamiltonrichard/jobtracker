@@ -3,6 +3,7 @@
 *.tmp
 *.swp
 *.bak
+*.sh
 .DS_Store
 node_modules/
 venv/
@@ -11,3 +12,4 @@ __pycache__/
 .env
 tmp/
 uploads/*
+pdf_outputs/*
