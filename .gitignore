@@ -13,3 +13,4 @@ __pycache__/
 tmp/
 uploads/*
 pdf_outputs/*
+php_file_checksums.txt
