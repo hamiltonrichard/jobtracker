@@ -1,7 +1,7 @@
 <?php 
 /**
  * setup.php
- * Updated to include company and suite number for contacts.
+ * Updated to include company/suite fields for contacts and 'Apply For' status.
  */
 require_once 'config.php'; 
 
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 status_name VARCHAR(50) NOT NULL UNIQUE
             ) ENGINE=InnoDB");
 
-            // Updated contacts table schema [1]
+            // Updated contacts table schema with company and suite fields [40, Conversation History]
             $pdo->exec("CREATE TABLE IF NOT EXISTS contacts (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 first_name VARCHAR(100) NOT NULL,
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 password_hash VARCHAR(255) NOT NULL
             ) ENGINE=InnoDB");
 
-            // 2. APPLY MIGRATIONS [2]
+            // 2. APPLY MIGRATIONS [42, Conversation History]
             $contact_cols = $pdo->query("SHOW COLUMNS FROM contacts")->fetchAll(PDO::FETCH_COLUMN);
             if (!in_array('company_name', $contact_cols)) {
                 $pdo->exec("ALTER TABLE contacts ADD COLUMN company_name VARCHAR(255) AFTER last_name");
@@ -97,9 +97,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $pdo->exec("ALTER TABLE communications ADD COLUMN comm_direction ENUM('Inbound', 'Outbound') DEFAULT 'Outbound', ADD COLUMN comm_subject VARCHAR(255), ADD COLUMN comm_summary TEXT");
             }
 
-            // 3. SEED STATUSES
+            // 3. SEED STATUSES [43, Conversation History]
+            // Added 'Apply For' to allow tracking jobs before application submission
             $statusStmt = $pdo->prepare("INSERT IGNORE INTO statuses (status_name) VALUES (?)");
-            foreach (['Applied', 'Interviewing', 'Rejected', 'Offer'] as $s) {
+            foreach (['Apply For', 'Applied', 'Interviewing', 'Rejected', 'Offer'] as $s) {
                 $statusStmt->execute([$s]);
             }
 
@@ -130,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <div class="setup-card">
         <?php if ($setup_complete): ?>
             <h1 style="color: green; text-align: center;">Setup Successful</h1>
-            <p>The database has been updated with Company and Suite fields for contacts.</p>
+            <p>The database has been updated with Company and Suite fields for contacts, and the 'Apply For' status.</p>
             <a href="dashboard.php" class="btn" style="display: block; text-align: center; text-decoration: none; margin-top: 20px;">Go to Dashboard</a>
         <?php else: ?>
             <form method="POST">

@@ -1,15 +1,14 @@
-<?php
+<?php 
 /**
  * job_form.php
- * Handles adding and editing job applications with dual file uploads and personal notes.
+ * Updated to fix layout spacing issues in the file upload section.
  */
-require_once 'config.php';
-checkLogin();
+require_once 'config.php'; 
+checkLogin(); 
 include 'header.php';
 
 $id = $_GET['id'] ?? null;
 
-// Initialize data array with default values, including the new 'notes' field
 $job_data = [
     'company_name' => '',
     'job_title' => '',
@@ -23,7 +22,6 @@ $job_data = [
     'cover_letter_path' => ''
 ];
 
-// Fetch existing data if in Edit mode
 if ($id) {
     $stmt = $pdo->prepare("SELECT * FROM jobs WHERE id = ?");
     $stmt->execute([$id]);
@@ -31,39 +29,33 @@ if ($id) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    // CSRF Protection validation
     if ($_POST['csrf_token'] !== $_SESSION['csrf_token']) die("CSRF validation failed.");
 
-    // 1. HANDLE DUAL FILE UPLOADS
-    // Logic for Resume
     $res_path = $job_data['resume_path'];
     if (!empty($_FILES['resume']['name'])) {
         $res_path = 'uploads/' . time() . '_res_' . $_FILES['resume']['name'];
         move_uploaded_file($_FILES['resume']['tmp_name'], $res_path);
     }
 
-    // Logic for Cover Letter
     $cov_path = $job_data['cover_letter_path'];
     if (!empty($_FILES['cover_letter']['name'])) {
         $cov_path = 'uploads/' . time() . '_cov_' . $_FILES['cover_letter']['name'];
         move_uploaded_file($_FILES['cover_letter']['tmp_name'], $cov_path);
     }
-    
-    // 2. PREPARE PARAMETERS FOR DATABASE
+
     $params = [
-        $_POST['company_name'], 
-        $_POST['job_title'], 
-        $_POST['status_id'], 
-        !empty($_POST['contact_id']) ? $_POST['contact_id'] : null, 
-        $_POST['date_applied'], 
+        $_POST['company_name'],
+        $_POST['job_title'],
+        $_POST['status_id'],
+        !empty($_POST['contact_id']) ? $_POST['contact_id'] : null,
+        $_POST['date_applied'],
         !empty($_POST['interview_datetime']) ? $_POST['interview_datetime'] : null,
-        $_POST['job_description'], 
-        $_POST['notes'], // Added from conversation
-        $res_path, 
+        $_POST['job_description'],
+        $_POST['notes'],
+        $res_path,
         $cov_path
     ];
 
-    // 3. EXECUTE SAVE (UPDATE OR INSERT)
     if ($id) {
         $sql = "UPDATE jobs SET company_name=?, job_title=?, status_id=?, contact_id=?, 
                 date_applied=?, interview_datetime=?, job_description=?, notes=?, 
@@ -74,18 +66,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 date_applied, interview_datetime, job_description, notes, 
                 resume_path, cover_letter_path) VALUES (?,?,?,?,?,?,?,?,?,?)";
     }
-    
     $pdo->prepare($sql)->execute($params);
     header("Location: dashboard.php");
     exit;
 }
 
-// Fetch lists for dropdown menus
-$statuses = $pdo->query("SELECT * FROM statuses")->fetchAll();
-$contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY last_name ASC")->fetchAll();
+$statuses = $pdo->query("SELECT * FROM statuses ORDER BY status_name ASC")->fetchAll(); 
+$contacts = $pdo->query("SELECT id, first_name, last_name, company_name FROM contacts ORDER BY last_name ASC")->fetchAll(); 
 ?>
 
-<!-- UI: CENTERED STACKED LAYOUT -->
 <div style="display: flex; flex-direction: column; align-items: center; margin-top: 20px;">
     <h1><?= $id ? 'Edit' : 'Add' ?> Application</h1>
 
@@ -103,7 +92,7 @@ $contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY
             <option value="">-- Select Status --</option>
             <?php foreach($statuses as $s): ?>
                 <option value="<?= $s['id'] ?>" <?= $job_data['status_id']==$s['id']?'selected':'' ?>>
-                    <?= $s['status_name'] ?>
+                    <?= htmlspecialchars($s['status_name']) ?>
                 </option>
             <?php endforeach; ?>
         </select>
@@ -114,6 +103,7 @@ $contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY
             <?php foreach($contacts as $c): ?>
                 <option value="<?= $c['id'] ?>" <?= $job_data['contact_id']==$c['id']?'selected':'' ?>>
                     <?= htmlspecialchars($c['last_name'].", ".$c['first_name']) ?>
+                    <?= !empty($c['company_name']) ? " (".htmlspecialchars($c['company_name']).")" : "" ?>
                 </option>
             <?php endforeach; ?>
         </select>
@@ -127,17 +117,22 @@ $contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY
         <label>Job Description</label>
         <textarea name="job_description" rows="4"><?= htmlspecialchars($job_data['job_description']) ?></textarea>
 
-        <!-- UNLIMITED NOTES BOX (Added from Conversation) -->
         <label>Personal Notes</label>
-        <textarea name="notes" rows="6" placeholder="Add any private notes, thoughts on the culture, or research here..."><?= htmlspecialchars($job_data['notes']) ?></textarea>
+        <textarea name="notes" rows="6" placeholder="Add any private notes..."><?= htmlspecialchars($job_data['notes']) ?></textarea>
 
+        <!-- Fixed Spacing for Resume Section [24, Conversation History] -->
         <label>Resume (PDF)</label>
-        <input type="file" name="resume">
-        <p style="font-size: 0.8em; color: #718096; margin-top: -15px;">Current: <?= $job_data['resume_path'] ?: 'None' ?></p>
+        <input type="file" name="resume" style="margin-bottom: 20px;">
+        <p style="font-size: 0.8em; color: #718096; margin-top: -15px; margin-bottom: 20px;">
+            Current: <?= htmlspecialchars(basename($job_data['resume_path'])) ?: 'None' ?>
+        </p>
 
+        <!-- Fixed Spacing for Cover Letter Section [24, Conversation History] -->
         <label>Cover Letter (PDF)</label>
         <input type="file" name="cover_letter" style="margin-bottom: 20px;">
-        <p style="font-size: 0.8em; color: #718096; margin-top: -15px;">Current: <?= $job_data['cover_letter_path'] ?: 'None' ?></p>
+        <p style="font-size: 0.8em; color: #718096; margin-top: -15px; margin-bottom: 25px;">
+            Current: <?= htmlspecialchars(basename($job_data['cover_letter_path'])) ?: 'None' ?>
+        </p>
 
         <button type="submit" class="btn">Save Application</button>
         <a href="dashboard.php" style="text-align: center; margin-top: 15px; color: #718096;">Cancel</a>

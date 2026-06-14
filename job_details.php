@@ -1,8 +1,8 @@
 <?php 
 /**
  * job_details.php
- * Updated to display comprehensive contact information, including work address
- * and company details alongside the position info.
+ * Displays comprehensive details for a specific position, including documents,
+ * interaction logs, and expanded contact information.
  */
 require 'config.php'; 
 checkLogin(); 
@@ -10,7 +10,7 @@ include 'header.php';
 
 $id = $_GET['id'];
 
-// Updated SQL to fetch expanded contact details based on recent schema updates [40, Conversation History]
+// Updated SQL to fetch expanded contact details based on recent schema updates [11, 40, Conversation History]
 $sql = "SELECT j.*, s.status_name, 
                c.first_name, c.last_name, c.company_name AS contact_company, 
                c.email AS contact_email, c.primary_phone, 
@@ -28,7 +28,7 @@ if (!$job) {
     die("Job not found."); 
 }
 
-// Fetch communication logs [4]
+// Fetch communication logs [1, 2]
 $comms = $pdo->prepare("SELECT * FROM communications WHERE job_id = ? ORDER BY comm_date DESC"); 
 $comms->execute([$id]); 
 $logs = $comms->fetchAll(); 
@@ -36,7 +36,7 @@ $logs = $comms->fetchAll();
 
 <h1>Details: <?= htmlspecialchars($job['company_name']) ?></h1>
 
-<!-- Layout Grid for Position and Contact Info [4] --> 
+<!-- Layout Grid for Position and Contact Info [2] --> 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
     <div class="calendar-card">
         <h3>Position Info</h3>
@@ -49,7 +49,7 @@ $logs = $comms->fetchAll();
         </p>
     </div>
 
-    <!-- Updated Contact Details Card [13, Conversation History] -->
+    <!-- Updated Contact Details Card with expanded address and phone [13, Conversation History] -->
     <div class="calendar-card">
         <h3>Contact Details</h3>
         <?php if ($job['contact_id']): ?>
@@ -78,13 +78,13 @@ $logs = $comms->fetchAll();
     </div>
 </div>
 
-<!-- Job Description Section [2] --> 
+<!-- Job Description Section [3] --> 
 <div class="calendar-card">
     <h3>Job Description</h3>
     <div style="white-space: pre-wrap; color: #4a5568;"><?= htmlspecialchars($job['job_description']) ?></div>
 </div>
 
-<!-- Personal Notes Section [5] --> 
+<!-- Personal Notes Section [4] --> 
 <div class="calendar-card" style="border-top: 4px solid #2b6cb0;">
     <h3>Personal Notes & Research</h3>
     <div style="white-space: pre-wrap; font-style: italic; color: #2d3748;">
@@ -92,7 +92,7 @@ $logs = $comms->fetchAll();
     </div>
 </div>
 
-<!-- Interaction Logs [5] --> 
+<!-- Interaction Logs [4] --> 
 <h3>Interaction Logs</h3>
 <?php if ($logs): ?>
     <?php foreach ($logs as $l): ?>
@@ -111,4 +111,3 @@ $logs = $comms->fetchAll();
 </div>
 
 <?php include 'footer.php'; ?>
-

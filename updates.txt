@@ -1,0 +1,448 @@
+diff --git a/contact_manager.php b/contact_manager.php
+index 78c7567..4be1fe5 100644
+--- a/contact_manager.php
++++ b/contact_manager.php
+@@ -4,7 +4,6 @@ checkLogin();
+ include 'header.php'; 
+ 
+ $edit_id = $_GET['edit_id'] ?? null; 
+-// Initialize data including fields for company and work address
+ $d = [
+     'first_name'=>'', 'last_name'=>'', 'company_name'=>'', 'email'=>'', 
+     'primary_phone'=>'', 'street_address'=>'', 'suite_number'=>'', 
+@@ -19,14 +18,12 @@ if ($edit_id) {
+ 
+ if ($_SERVER['REQUEST_METHOD'] == 'POST') { 
+     if ($_POST['csrf_token'] !== $_SESSION['csrf_token']) die("CSRF failed"); 
+-    
+     $p = [
+         $_POST['first_name'], $_POST['last_name'], $_POST['company_name'], 
+         $_POST['email'], $_POST['primary_phone'], $_POST['street_address'], 
+         $_POST['suite_number'], $_POST['city'], $_POST['state'], 
+         $_POST['zip'], $_POST['web_url']
+     ]; 
+-    
+     if ($edit_id) { 
+         $sql = "UPDATE contacts SET first_name=?, last_name=?, company_name=?, email=?, primary_phone=?, street_address=?, suite_number=?, city=?, state=?, zip=?, web_url=? WHERE id=?"; 
+         $p[] = $edit_id; 
+@@ -41,99 +38,42 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+ 
+ <div style="display:flex; flex-direction:column; align-items:flex-start;">
+     <h1>Contact Manager</h1>
+-    
+-    <!-- Left-justified input form with row-based layout [Conversation History] -->
+     <form method="POST" style="display: flex; flex-direction: column; width: 500px; gap: 15px;">
+         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>"> 
+-        
+-        <!-- Name Row -->
+         <div style="display: flex; gap: 10px; width: 100%;">
+-            <div style="flex: 1;">
+-                <label>First Name</label>
+-                <input type="text" name="first_name" value="<?= htmlspecialchars($d['first_name']) ?>" required style="width:100%;">
+-            </div>
+-            <div style="flex: 1;">
+-                <label>Last Name</label>
+-                <input type="text" name="last_name" value="<?= htmlspecialchars($d['last_name']) ?>" required style="width:100%;">
+-            </div>
++            <div style="flex: 1;"><label>First Name</label><input type="text" name="first_name" value="<?= htmlspecialchars($d['first_name']) ?>" required style="width:100%;"></div>
++            <div style="flex: 1;"><label>Last Name</label><input type="text" name="last_name" value="<?= htmlspecialchars($d['last_name']) ?>" required style="width:100%;"></div>
+         </div>
+-
+-        <div style="width: 100%;">
+-            <label>Company Name</label>
+-            <input type="text" name="company_name" value="<?= htmlspecialchars($d['company_name']) ?>" style="width:100%;">
+-        </div>
+-
+-        <!-- Contact Info Row -->
++        <label>Company Name</label><input type="text" name="company_name" value="<?= htmlspecialchars($d['company_name']) ?>" style="width:100%;">
+         <div style="display: flex; gap: 10px; width: 100%;">
+-            <div style="flex: 1;">
+-                <label>Email</label>
+-                <input type="email" name="email" value="<?= htmlspecialchars($d['email']) ?>" style="width:100%;">
+-            </div>
+-            <div style="flex: 1;">
+-                <label>Phone</label>
+-                <input type="text" name="primary_phone" value="<?= htmlspecialchars($d['primary_phone']) ?>" style="width:100%;">
+-            </div>
++            <div style="flex: 1;"><label>Email</label><input type="email" name="email" value="<?= htmlspecialchars($d['email']) ?>" style="width:100%;"></div>
++            <div style="flex: 1;"><label>Phone</label><input type="text" name="primary_phone" value="<?= htmlspecialchars($d['primary_phone']) ?>" style="width:100%;"></div>
+         </div>
+-
+-        <!-- Work Address Row 1 -->
+         <div style="display: flex; gap: 10px; width: 100%;">
+-            <div style="flex: 2;">
+-                <label>Street Address</label>
+-                <input type="text" name="street_address" value="<?= htmlspecialchars($d['street_address']) ?>" style="width:100%;">
+-            </div>
+-            <div style="flex: 1;">
+-                <label>Suite / Room #</label>
+-                <input type="text" name="suite_number" value="<?= htmlspecialchars($d['suite_number']) ?>" style="width:100%;">
+-            </div>
++            <div style="flex: 2;"><label>Street Address</label><input type="text" name="street_address" value="<?= htmlspecialchars($d['street_address']) ?>" style="width:100%;"></div>
++            <div style="flex: 1;"><label>Suite / Room #</label><input type="text" name="suite_number" value="<?= htmlspecialchars($d['suite_number']) ?>" style="width:100%;"></div>
+         </div>
+-        
+-        <!-- Work Address Row 2 -->
+         <div style="display: flex; gap: 10px; width: 100%;">
+-            <div style="flex: 2;">
+-                <label>City</label>
+-                <input type="text" name="city" value="<?= htmlspecialchars($d['city']) ?>" style="width:100%;">
+-            </div>
+-            <div style="flex: 1;">
+-                <label>State</label>
+-                <input type="text" name="state" value="<?= htmlspecialchars($d['state']) ?>" style="width:100%;">
+-            </div>
+-            <div style="flex: 1;">
+-                <label>Zip</label>
+-                <input type="text" name="zip" value="<?= htmlspecialchars($d['zip']) ?>" style="width:100%;">
+-            </div>
+-        </div>
+-
+-        <div style="width: 100%;">
+-            <label>Website URL</label>
+-            <input type="text" name="web_url" value="<?= htmlspecialchars($d['web_url']) ?>" style="width:100%;">
++            <div style="flex: 2;"><label>City</label><input type="text" name="city" value="<?= htmlspecialchars($d['city']) ?>" style="width:100%;"></div>
++            <div style="flex: 1;"><label>State</label><input type="text" name="state" value="<?= htmlspecialchars($d['state']) ?>" style="width:100%;"></div>
++            <div style="flex: 1;"><label>Zip</label><input type="text" name="zip" value="<?= htmlspecialchars($d['zip']) ?>" style="width:100%;"></div>
+         </div>
+-
++        <label>Website URL</label><input type="text" name="web_url" value="<?= htmlspecialchars($d['web_url']) ?>" style="width:100%;">
+         <button type="submit" class="btn" style="width: 150px;">Save Contact</button>
+     </form>
+ 
+     <h2 style="margin-top: 40px;">Contact List</h2>
+     <table style="width: 100%; max-width: 1000px;">
+-        <thead>
+-            <tr>
+-                <th>Name</th>
+-                <th>Phone</th>
+-                <th>Email</th>
+-                <th>Work Address</th>
+-                <th>Actions</th>
+-            </tr>
+-        </thead>
++        <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Work Address</th><th>Actions</th></tr></thead>
+         <tbody>
+             <?php foreach($pdo->query("SELECT * FROM contacts ORDER BY last_name ASC") as $c): ?>
+             <tr>
+                 <td><?= htmlspecialchars($c['last_name'].", ".$c['first_name']) ?></td>
+                 <td><?= htmlspecialchars($c['primary_phone']) ?></td>
+                 <td><?= htmlspecialchars($c['email']) ?></td>
+-                <td style="font-size: 0.9em; line-height: 1.4;">
+-                    <!-- Updated Address Output: Includes City, State, and Zip under the Street Address [Conversation History] -->
+-                    <?= htmlspecialchars($c['street_address']) ?><?= $c['suite_number'] ? " Ste ".htmlspecialchars($c['suite_number']) : "" ?><br>
+-                    <span style="color: #4a5568;">
+-                        <?= htmlspecialchars($c['city'].", ".$c['state']." ".$c['zip']) ?>
+-                    </span>
++                <td style="font-size: 0.9em;">
++                    <?= htmlspecialchars($c['street_address']) ?><?= $c['suite_number'] ? " Ste ".$c['suite_number'] : "" ?><br>
++                    <span style="color: #4a5568;"><?= htmlspecialchars($c['city'].", ".$c['state']." ".$c['zip']) ?></span>
+                 </td>
+                 <td><a href="?edit_id=<?= $c['id'] ?>">Edit</a></td>
+             </tr>
+@@ -141,5 +81,4 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+         </tbody>
+     </table>
+ </div>
+-
+ <?php include 'footer.php'; ?>
+diff --git a/help.php b/help.php
+index ffc575a..69f649a 100644
+--- a/help.php
++++ b/help.php
+@@ -1,3 +1,11 @@
+-<?php require_once 'config.php'; include 'header.php'; $t = $_GET['topic'] ?? 'dashboard.php';
+-$h = ['dashboard.php'=>'Watch for 30-day alerts requiring confirmation for rejection.', 'job_form.php'=>'Ensure you choose the correct status to trigger alert logic.', 'contact_manager.php'=>'Manage interviewers and recruiters here.'];
+-echo "<h1>Help</h1><p>".($h[$t] ?? "No specific help for this page.").")</p>"; include 'footer.php'; ?>
++<?php 
++require_once 'config.php'; include 'header.php';
++$t = $_GET['topic'] ?? 'dashboard.php';
++$h = [
++    'dashboard.php' => 'Watch for 30-day alerts for "Applied" jobs. "Apply For" jobs are for tracking positions you intend to pursue later.',
++    'job_form.php' => 'Use "Apply For" to save details before applying. Switch to "Applied" once submitted to start the 30-day follow-up tracker.',
++    'contact_manager.php' => 'Manage interviewers and recruiters, including their company and work address.'
++];
++echo "<h1>Help</h1><p>".($h[$t] ?? "No specific help for this page.").")</p>";
++include 'footer.php'; 
++?>
+diff --git a/job_details.php b/job_details.php
+index 161e695..c13febc 100644
+--- a/job_details.php
++++ b/job_details.php
+@@ -1,8 +1,8 @@
+ <?php 
+ /**
+  * job_details.php
+- * Updated to display comprehensive contact information, including work address
+- * and company details alongside the position info.
++ * Displays comprehensive details for a specific position, including documents,
++ * interaction logs, and expanded contact information.
+  */
+ require 'config.php'; 
+ checkLogin(); 
+@@ -10,7 +10,7 @@ include 'header.php';
+ 
+ $id = $_GET['id'];
+ 
+-// Updated SQL to fetch expanded contact details based on recent schema updates [40, Conversation History]
++// Updated SQL to fetch expanded contact details based on recent schema updates [11, 40, Conversation History]
+ $sql = "SELECT j.*, s.status_name, 
+                c.first_name, c.last_name, c.company_name AS contact_company, 
+                c.email AS contact_email, c.primary_phone, 
+@@ -28,7 +28,7 @@ if (!$job) {
+     die("Job not found."); 
+ }
+ 
+-// Fetch communication logs [4]
++// Fetch communication logs [1, 2]
+ $comms = $pdo->prepare("SELECT * FROM communications WHERE job_id = ? ORDER BY comm_date DESC"); 
+ $comms->execute([$id]); 
+ $logs = $comms->fetchAll(); 
+@@ -36,7 +36,7 @@ $logs = $comms->fetchAll();
+ 
+ <h1>Details: <?= htmlspecialchars($job['company_name']) ?></h1>
+ 
+-<!-- Layout Grid for Position and Contact Info [4] --> 
++<!-- Layout Grid for Position and Contact Info [2] --> 
+ <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+     <div class="calendar-card">
+         <h3>Position Info</h3>
+@@ -49,7 +49,7 @@ $logs = $comms->fetchAll();
+         </p>
+     </div>
+ 
+-    <!-- Updated Contact Details Card [13, Conversation History] -->
++    <!-- Updated Contact Details Card with expanded address and phone [13, Conversation History] -->
+     <div class="calendar-card">
+         <h3>Contact Details</h3>
+         <?php if ($job['contact_id']): ?>
+@@ -78,13 +78,13 @@ $logs = $comms->fetchAll();
+     </div>
+ </div>
+ 
+-<!-- Job Description Section [2] --> 
++<!-- Job Description Section [3] --> 
+ <div class="calendar-card">
+     <h3>Job Description</h3>
+     <div style="white-space: pre-wrap; color: #4a5568;"><?= htmlspecialchars($job['job_description']) ?></div>
+ </div>
+ 
+-<!-- Personal Notes Section [5] --> 
++<!-- Personal Notes Section [4] --> 
+ <div class="calendar-card" style="border-top: 4px solid #2b6cb0;">
+     <h3>Personal Notes & Research</h3>
+     <div style="white-space: pre-wrap; font-style: italic; color: #2d3748;">
+@@ -92,7 +92,7 @@ $logs = $comms->fetchAll();
+     </div>
+ </div>
+ 
+-<!-- Interaction Logs [5] --> 
++<!-- Interaction Logs [4] --> 
+ <h3>Interaction Logs</h3>
+ <?php if ($logs): ?>
+     <?php foreach ($logs as $l): ?>
+@@ -111,4 +111,3 @@ $logs = $comms->fetchAll();
+ </div>
+ 
+ <?php include 'footer.php'; ?>
+-
+diff --git a/job_form.php b/job_form.php
+index 7128239..a7444f6 100644
+--- a/job_form.php
++++ b/job_form.php
+@@ -1,15 +1,14 @@
+-<?php
++<?php 
+ /**
+  * job_form.php
+- * Handles adding and editing job applications with dual file uploads and personal notes.
++ * Updated to fix layout spacing issues in the file upload section.
+  */
+-require_once 'config.php';
+-checkLogin();
++require_once 'config.php'; 
++checkLogin(); 
+ include 'header.php';
+ 
+ $id = $_GET['id'] ?? null;
+ 
+-// Initialize data array with default values, including the new 'notes' field
+ $job_data = [
+     'company_name' => '',
+     'job_title' => '',
+@@ -23,7 +22,6 @@ $job_data = [
+     'cover_letter_path' => ''
+ ];
+ 
+-// Fetch existing data if in Edit mode
+ if ($id) {
+     $stmt = $pdo->prepare("SELECT * FROM jobs WHERE id = ?");
+     $stmt->execute([$id]);
+@@ -31,39 +29,33 @@ if ($id) {
+ }
+ 
+ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+-    // CSRF Protection validation
+     if ($_POST['csrf_token'] !== $_SESSION['csrf_token']) die("CSRF validation failed.");
+ 
+-    // 1. HANDLE DUAL FILE UPLOADS
+-    // Logic for Resume
+     $res_path = $job_data['resume_path'];
+     if (!empty($_FILES['resume']['name'])) {
+         $res_path = 'uploads/' . time() . '_res_' . $_FILES['resume']['name'];
+         move_uploaded_file($_FILES['resume']['tmp_name'], $res_path);
+     }
+ 
+-    // Logic for Cover Letter
+     $cov_path = $job_data['cover_letter_path'];
+     if (!empty($_FILES['cover_letter']['name'])) {
+         $cov_path = 'uploads/' . time() . '_cov_' . $_FILES['cover_letter']['name'];
+         move_uploaded_file($_FILES['cover_letter']['tmp_name'], $cov_path);
+     }
+-    
+-    // 2. PREPARE PARAMETERS FOR DATABASE
++
+     $params = [
+-        $_POST['company_name'], 
+-        $_POST['job_title'], 
+-        $_POST['status_id'], 
+-        !empty($_POST['contact_id']) ? $_POST['contact_id'] : null, 
+-        $_POST['date_applied'], 
++        $_POST['company_name'],
++        $_POST['job_title'],
++        $_POST['status_id'],
++        !empty($_POST['contact_id']) ? $_POST['contact_id'] : null,
++        $_POST['date_applied'],
+         !empty($_POST['interview_datetime']) ? $_POST['interview_datetime'] : null,
+-        $_POST['job_description'], 
+-        $_POST['notes'], // Added from conversation
+-        $res_path, 
++        $_POST['job_description'],
++        $_POST['notes'],
++        $res_path,
+         $cov_path
+     ];
+ 
+-    // 3. EXECUTE SAVE (UPDATE OR INSERT)
+     if ($id) {
+         $sql = "UPDATE jobs SET company_name=?, job_title=?, status_id=?, contact_id=?, 
+                 date_applied=?, interview_datetime=?, job_description=?, notes=?, 
+@@ -74,18 +66,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+                 date_applied, interview_datetime, job_description, notes, 
+                 resume_path, cover_letter_path) VALUES (?,?,?,?,?,?,?,?,?,?)";
+     }
+-    
+     $pdo->prepare($sql)->execute($params);
+     header("Location: dashboard.php");
+     exit;
+ }
+ 
+-// Fetch lists for dropdown menus
+-$statuses = $pdo->query("SELECT * FROM statuses")->fetchAll();
+-$contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY last_name ASC")->fetchAll();
++$statuses = $pdo->query("SELECT * FROM statuses ORDER BY status_name ASC")->fetchAll(); 
++$contacts = $pdo->query("SELECT id, first_name, last_name, company_name FROM contacts ORDER BY last_name ASC")->fetchAll(); 
+ ?>
+ 
+-<!-- UI: CENTERED STACKED LAYOUT -->
+ <div style="display: flex; flex-direction: column; align-items: center; margin-top: 20px;">
+     <h1><?= $id ? 'Edit' : 'Add' ?> Application</h1>
+ 
+@@ -103,7 +92,7 @@ $contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY
+             <option value="">-- Select Status --</option>
+             <?php foreach($statuses as $s): ?>
+                 <option value="<?= $s['id'] ?>" <?= $job_data['status_id']==$s['id']?'selected':'' ?>>
+-                    <?= $s['status_name'] ?>
++                    <?= htmlspecialchars($s['status_name']) ?>
+                 </option>
+             <?php endforeach; ?>
+         </select>
+@@ -114,6 +103,7 @@ $contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY
+             <?php foreach($contacts as $c): ?>
+                 <option value="<?= $c['id'] ?>" <?= $job_data['contact_id']==$c['id']?'selected':'' ?>>
+                     <?= htmlspecialchars($c['last_name'].", ".$c['first_name']) ?>
++                    <?= !empty($c['company_name']) ? " (".htmlspecialchars($c['company_name']).")" : "" ?>
+                 </option>
+             <?php endforeach; ?>
+         </select>
+@@ -127,17 +117,22 @@ $contacts = $pdo->query("SELECT id, first_name, last_name FROM contacts ORDER BY
+         <label>Job Description</label>
+         <textarea name="job_description" rows="4"><?= htmlspecialchars($job_data['job_description']) ?></textarea>
+ 
+-        <!-- UNLIMITED NOTES BOX (Added from Conversation) -->
+         <label>Personal Notes</label>
+-        <textarea name="notes" rows="6" placeholder="Add any private notes, thoughts on the culture, or research here..."><?= htmlspecialchars($job_data['notes']) ?></textarea>
++        <textarea name="notes" rows="6" placeholder="Add any private notes..."><?= htmlspecialchars($job_data['notes']) ?></textarea>
+ 
++        <!-- Fixed Spacing for Resume Section [24, Conversation History] -->
+         <label>Resume (PDF)</label>
+-        <input type="file" name="resume">
+-        <p style="font-size: 0.8em; color: #718096; margin-top: -15px;">Current: <?= $job_data['resume_path'] ?: 'None' ?></p>
++        <input type="file" name="resume" style="margin-bottom: 20px;">
++        <p style="font-size: 0.8em; color: #718096; margin-top: -15px; margin-bottom: 20px;">
++            Current: <?= htmlspecialchars(basename($job_data['resume_path'])) ?: 'None' ?>
++        </p>
+ 
++        <!-- Fixed Spacing for Cover Letter Section [24, Conversation History] -->
+         <label>Cover Letter (PDF)</label>
+         <input type="file" name="cover_letter" style="margin-bottom: 20px;">
+-        <p style="font-size: 0.8em; color: #718096; margin-top: -15px;">Current: <?= $job_data['cover_letter_path'] ?: 'None' ?></p>
++        <p style="font-size: 0.8em; color: #718096; margin-top: -15px; margin-bottom: 25px;">
++            Current: <?= htmlspecialchars(basename($job_data['cover_letter_path'])) ?: 'None' ?>
++        </p>
+ 
+         <button type="submit" class="btn">Save Application</button>
+         <a href="dashboard.php" style="text-align: center; margin-top: 15px; color: #718096;">Cancel</a>
+diff --git a/setup.php b/setup.php
+index e4a721e..0defc0f 100644
+--- a/setup.php
++++ b/setup.php
+@@ -1,7 +1,7 @@
+ <?php 
+ /**
+  * setup.php
+- * Updated to include company and suite number for contacts.
++ * Updated to include company/suite fields for contacts and 'Apply For' status.
+  */
+ require_once 'config.php'; 
+ 
+@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+                 status_name VARCHAR(50) NOT NULL UNIQUE
+             ) ENGINE=InnoDB");
+ 
+-            // Updated contacts table schema [1]
++            // Updated contacts table schema with company and suite fields [40, Conversation History]
+             $pdo->exec("CREATE TABLE IF NOT EXISTS contacts (
+                 id INT AUTO_INCREMENT PRIMARY KEY,
+                 first_name VARCHAR(100) NOT NULL,
+@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+                 password_hash VARCHAR(255) NOT NULL
+             ) ENGINE=InnoDB");
+ 
+-            // 2. APPLY MIGRATIONS [2]
++            // 2. APPLY MIGRATIONS [42, Conversation History]
+             $contact_cols = $pdo->query("SHOW COLUMNS FROM contacts")->fetchAll(PDO::FETCH_COLUMN);
+             if (!in_array('company_name', $contact_cols)) {
+                 $pdo->exec("ALTER TABLE contacts ADD COLUMN company_name VARCHAR(255) AFTER last_name");
+@@ -97,9 +97,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+                 $pdo->exec("ALTER TABLE communications ADD COLUMN comm_direction ENUM('Inbound', 'Outbound') DEFAULT 'Outbound', ADD COLUMN comm_subject VARCHAR(255), ADD COLUMN comm_summary TEXT");
+             }
+ 
+-            // 3. SEED STATUSES
++            // 3. SEED STATUSES [43, Conversation History]
++            // Added 'Apply For' to allow tracking jobs before application submission
+             $statusStmt = $pdo->prepare("INSERT IGNORE INTO statuses (status_name) VALUES (?)");
+-            foreach (['Applied', 'Interviewing', 'Rejected', 'Offer'] as $s) {
++            foreach (['Apply For', 'Applied', 'Interviewing', 'Rejected', 'Offer'] as $s) {
+                 $statusStmt->execute([$s]);
+             }
+ 
+@@ -130,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+     <div class="setup-card">
+         <?php if ($setup_complete): ?>
+             <h1 style="color: green; text-align: center;">Setup Successful</h1>
+-            <p>The database has been updated with Company and Suite fields for contacts.</p>
++            <p>The database has been updated with Company and Suite fields for contacts, and the 'Apply For' status.</p>
+             <a href="dashboard.php" class="btn" style="display: block; text-align: center; text-decoration: none; margin-top: 20px;">Go to Dashboard</a>
+         <?php else: ?>
+             <form method="POST">
