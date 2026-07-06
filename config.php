@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('America/Chicago'); 
 session_start();
 $host = 'localhost'; $db = 'job_tracker_db'; $user = 'job_tracker'; $pass = 'j0b_tr@ck3r'; $charset = 'utf8mb4';
 $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
