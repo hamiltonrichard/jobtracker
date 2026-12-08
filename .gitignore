@@ -4,12 +4,14 @@
 *.swp
 *.bak
 *.sh
+*.desktop
 .DS_Store
 node_modules/
 venv/
 __pycache__/
 *.pyc
 .env
+session/
 tmp/
 uploads/*
 pdf_outputs/*
